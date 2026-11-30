@@ -37,7 +37,11 @@
     environment.systemPackages = [pkgs.ghostty.terminfo];
   };
 
-  flake.homeModules.linux = {pkgs, ...}: {
+  flake.homeModules.linux = {pkgs, ...}: let
+    hyprshell = pkgs.hyprshell.overrideAttrs (old: {
+      patches = (old.patches or []) ++ [../../hosts/zakpc/hyprshell-icons.patch];
+    });
+  in {
     programs.ghostty = {
       enable = true;
       settings.font-family = "JetBrainsMono Nerd Font";
@@ -46,6 +50,31 @@
     services.hyprpolkitagent.enable = true;
     services.mako.enable = true;
     programs.rofi.enable = true;
+
+    xdg.configFile."hyprshell/config.ron".text = ''
+      (
+        version: 4,
+        windows: (
+          switch: (
+            modifier: "alt",
+            filter_by: [],
+          ),
+        ),
+      )
+    '';
+
+    systemd.user.services.hyprshell = {
+      Unit = {
+        Description = "Hyprland window switcher";
+        PartOf = ["graphical-session.target"];
+      };
+      Service = {
+        ExecStart = "${hyprshell}/bin/hyprshell run";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install.WantedBy = ["graphical-session.target"];
+    };
 
     wayland.windowManager.hyprland = {
       enable = true;

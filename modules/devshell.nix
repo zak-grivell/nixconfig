@@ -16,7 +16,7 @@
       text = ''
         nix-collect-garbage -d
         nix run .#write-flake
-        nix flake update
+        nix flake update --refresh
         git add .
         git commit --allow-empty --allow-empty-message -m ""
         git push

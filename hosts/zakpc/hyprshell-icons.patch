@@ -1,0 +1,223 @@
+diff --git a/crates/windows-lib/src/switch/clients.rs b/crates/windows-lib/src/switch/clients.rs
+index e2600e1..9afd87e 100644
+--- a/crates/windows-lib/src/switch/clients.rs
++++ b/crates/windows-lib/src/switch/clients.rs
+@@ -1,8 +1,7 @@
+ use crate::icon::set_icon;
+-use core_lib::{ClientData, ClientId, MonitorData};
++use core_lib::{ClientData, ClientId};
+ use relm4::adw::gtk;
+ use relm4::adw::prelude::*;
+-use relm4::gtk::pango;
+ use relm4::prelude::*;
+ 
+ /// Clients component for `FlowBox` parent (non-workspace mode)
+@@ -12,8 +11,6 @@ pub struct Clients {
+     active: bool,
+     data: ClientData,
+     pub id: ClientId,
+-    scale: f64,
+-    monitor_data: MonitorData,
+ }
+ 
+ #[derive(Debug)]
+@@ -23,14 +20,14 @@ pub enum ClientsInput {
+ 
+ #[derive(Debug)]
+ pub struct ClientsInit {
+-    pub monitor_data: MonitorData,
+     pub data: ClientData,
+     pub id: ClientId,
+-    pub scale: f64,
+ }
+ 
+ #[derive(Debug)]
+-pub enum ClientsOutput {}
++pub enum ClientsOutput {
++    Activate(ClientId),
++}
+ 
+ #[relm4::factory(pub)]
+ impl FactoryComponent for Clients {
+@@ -42,30 +39,16 @@ impl FactoryComponent for Clients {
+ 
+     view! {
+         gtk::FlowBoxChild {
++            #[name(button)]
+             gtk::Button {
+                 #[watch]
+                 set_css_classes: if self.active { &["active", "client"] } else { &["client"] },
+                 set_cursor_from_name: Some("pointer"),
+-                set_width_request: scale(self.monitor_data.width, self.scale),
+-                set_height_request: scale(self.monitor_data.height, self.scale),
+-                gtk::Frame {
+-                    #[wrap(Some)]
+-                    set_label_widget = &gtk::Label {
+-                        set_overflow: gtk::Overflow::Visible,
+-                        set_margin_start: 6,
+-                        set_ellipsize: pango::EllipsizeMode::End,
+-                        set_label: if self.data.title.trim().is_empty() {
+-                            &self.data.class
+-                        } else {
+-                            &self.data.title
+-                        },
+-                    },
+-                    set_label_align: 0.5,
+-                    #[name(image)]
+-                    gtk::Image {
+-                        set_css_classes: if self.data.enabled { &["client-image"] } else { &["client-image", "monochrome"] },
+-                        set_pixel_size: calc_image_size(self.monitor_data.height, self.monitor_data.width, self.scale),
+-                    }
++                set_width_request: 88,
++                set_height_request: 88,
++                #[name(image)]
++                gtk::Image {
++                    set_pixel_size: 56,
+                 }
+             }
+         }
+@@ -76,9 +59,7 @@ impl FactoryComponent for Clients {
+         Self {
+             active: false,
+             data: init.data,
+-            monitor_data: init.monitor_data,
+             id: init.id,
+-            scale: init.scale,
+         }
+     }
+ 
+@@ -87,16 +68,15 @@ impl FactoryComponent for Clients {
+         _index: &DynamicIndex,
+         root: Self::Root,
+         _returned_widget: &<Self::ParentWidget as relm4::factory::FactoryView>::ReturnedWidget,
+-        _sender: FactorySender<Self>,
++        sender: FactorySender<Self>,
+     ) -> Self::Widgets {
+         let widgets = view_output!();
+ 
+-        // Set the icon for this client
+-        let client_h_w =
+-            scale(self.data.height, self.scale).min(scale(self.data.width, self.scale));
+-        if client_h_w > 70 {
+-            set_icon(&self.data.class, self.data.pid, &widgets.image);
+-        }
++        set_icon(&self.data.class, self.data.pid, &widgets.image);
++        let id = self.id;
++        widgets.button.connect_clicked(move |_| {
++            let _ = sender.output(ClientsOutput::Activate(id));
++        });
+ 
+         widgets
+     }
+@@ -109,16 +89,3 @@ impl FactoryComponent for Clients {
+         }
+     }
+ }
+-
+-fn scale<T: Into<f64>>(value: T, scale: f64) -> i32 {
+-    (value.into() / (15f64 - scale)) as i32
+-}
+-
+-fn calc_image_size(height: u16, width: u16, scale_val: f64) -> i32 {
+-    let client_h_w = scale(height, scale_val).min(scale(width, scale_val));
+-    if client_h_w > 70 {
+-        (f64::from(client_h_w.clamp(50, 600)) / 1.6) as i32 - 20
+-    } else {
+-        0 // Hide image for very small clients
+-    }
+-}
+diff --git a/crates/windows-lib/src/switch/root.rs b/crates/windows-lib/src/switch/root.rs
+index 350e84c..cc89990 100644
+--- a/crates/windows-lib/src/switch/root.rs
++++ b/crates/windows-lib/src/switch/root.rs
+@@ -1,8 +1,8 @@
+ use crate::data::{SortConfig, collect_data};
+ use crate::next::{find_next_client, find_next_workspace};
+ use crate::shared::{Workspaces, WorkspacesInit, WorkspacesInput};
+-use crate::switch::clients::{Clients, ClientsInit};
+-use core_lib::{Active, ByFirst, Direction, HyprlandData, SWITCH_NAMESPACE};
++use crate::switch::clients::{Clients, ClientsInit, ClientsOutput};
++use core_lib::{Active, ByFirst, ClientId, Direction, HyprlandData, SWITCH_NAMESPACE};
+ use exec_lib::switch::{switch_client, switch_workspace};
+ use gtk4_layer_shell::{KeyboardMode, Layer, LayerShell};
+ use regex::Regex;
+@@ -42,6 +42,7 @@ pub enum SwitchRootInput {
+     OpenSwitch(Direction),
+     Switch(Direction),
+     CloseSwitch(bool),
++    ActivateClient(ClientId),
+     CloseCurrentItem,
+     ReloadSwitch,
+ }
+@@ -108,7 +109,9 @@ impl SimpleComponent for SwitchRoot {
+ 
+         let clients_only: FactoryVecDeque<Clients> = FactoryVecDeque::builder()
+             .launch(gtk::FlowBox::default())
+-            .detach();
++            .forward(sender.input_sender(), |ClientsOutput::Activate(id)| {
++                SwitchRootInput::ActivateClient(id)
++            });
+ 
+         let model = Self {
+             general: init.general,
+@@ -165,6 +168,13 @@ impl SimpleComponent for SwitchRoot {
+                     trace!("not open");
+                 }
+             }
++            SwitchRootInput::ActivateClient(id) => {
++                if self.open {
++                    self.data.active.client = Some(id);
++                    self.open = false;
++                    self.close_switch(true);
++                }
++            }
+             SwitchRootInput::CloseSwitch(do_switch) => {
+                 if self.open {
+                     self.open = false;
+@@ -264,7 +274,7 @@ impl SwitchRoot {
+         if self.switch.switch_workspaces {
+             self.populate_workspace_mode(&hypr_data, self.general.scale, &active);
+         } else {
+-            self.populate_clients_only_mode(&hypr_data, self.general.scale, &active);
++            self.populate_clients_only_mode(&hypr_data, &active);
+         }
+     }
+ 
+@@ -312,12 +322,7 @@ impl SwitchRoot {
+         }
+     }
+ 
+-    fn populate_clients_only_mode(
+-        &mut self,
+-        hypr_data: &HyprlandData,
+-        scale: f64,
+-        active: &Active,
+-    ) {
++    fn populate_clients_only_mode(&mut self, hypr_data: &HyprlandData, active: &Active) {
+         let mut lock = self.clients_only.guard();
+         lock.clear();
+ 
+@@ -325,14 +330,8 @@ impl SwitchRoot {
+             if !client.enabled {
+                 continue;
+             }
+-            let Some(monitor) = hypr_data.monitors.find_by_first(&client.monitor) else {
+-                error!("Client {} has invalid monitor {}", id, client.monitor);
+-                continue;
+-            };
+             lock.push_back(ClientsInit {
+                 id: *id,
+-                scale,
+-                monitor_data: monitor.clone(),
+                 data: client.clone(),
+             });
+         }
+@@ -573,7 +572,7 @@ impl SwitchRoot {
+         if self.switch.switch_workspaces {
+             self.populate_workspace_mode(&hypr_data, self.general.scale, &active);
+         } else {
+-            self.populate_clients_only_mode(&hypr_data, self.general.scale, &active);
++            self.populate_clients_only_mode(&hypr_data, &active);
+         }
+     }
+ }

@@ -46,7 +46,18 @@
       };
   };
 
-  flake.homeModules.default = {pkgs, ...}: {
+  flake.homeModules.default = {pkgs, ...}: let
+    nvim-rex = pkgs.vimUtils.buildVimPlugin {
+      pname = "nvim-rex";
+      version = "unstable-812c227";
+      src = pkgs.fetchFromGitHub {
+        owner = "theboxer";
+        repo = "nvim-rex";
+        rev = "812c2278d17640313cb2ca614112100734ebffb3";
+        hash = "sha256-trMOs/P9q+9MWMOtccnxXuZoIEUnN7ktGkyFihs5lV4=";
+      };
+    };
+  in {
     imports = [
       inputs.nixvim.homeModules.nixvim
     ];
@@ -55,12 +66,17 @@
     # after Catppuccin and replaces its syntax and UI highlights.
     stylix.targets.nixvim.enable = false;
 
+    xdg.configFile."rex/init.lua".text = ''
+      dofile("${nvim-rex}/rex/rex-splits.lua").setup()
+    '';
+
     programs.nixvim = {
       enable = true;
       # Nixvim imports its own nixpkgs, separate from the system's unfree policy.
       nixpkgs.config.allowUnfreePredicate = pkg: pkgs.lib.getName pkg == "cmp-spell";
 
       extraPlugins = [
+        nvim-rex
         (pkgs.callPackage ../../packages/path-lsp {
           helixOverrides = {
             language-server.copilot = {
@@ -80,8 +96,14 @@
       ];
       extraPackages = [pkgs.ripgrep pkgs.fd pkgs.lazygit];
       extraConfigLua = ''
+        -- Rex forwards terminal clipboard requests to the connected client.
+        if vim.env.REX_BLOCK and vim.env.REX_BLOCK ~= "" then
+          vim.g.clipboard = "osc52"
+        end
+
         require("path-lsp").setup()
         require("editor-workflow").setup()
+        require("rex-splits").setup()
       '';
       extraFiles."lua/editor-workflow.lua".source = ../../nvim/workflow.lua;
       extraFiles."lua/editor-spelling.lua".source = ../../nvim/spelling.lua;

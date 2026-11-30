@@ -57,7 +57,6 @@ in {
 
     services.sunshine.enable = true;
     systemd.user.services.sunshine.unitConfig.ConditionUser = "zakgrivell";
-    networking.firewall.interfaces.eno1.allowedUDPPorts = [41641];
     networking.firewall.interfaces.${config.services.tailscale.interfaceName} = {
       allowedTCPPorts = [47984 47989 48010];
       allowedUDPPorts = [47998 47999 48000 48002 48010];
@@ -84,6 +83,46 @@ in {
         inputs.self.homeModules.linux
       ];
       users.zakgrivell.services.rex.tailscale.enable = true;
+      users.zakgrivell.systemd.user.services.slate-notes = let
+        home = config.users.users.zakgrivell.home;
+        runtime = "${home}/.local/share/slate-notes";
+        subjects = ["comms" "esd" "rtcs" "sims"];
+        vault = pkgs.writeText "slate-university-vault.typ" ''
+          #import "@local/slate:0.1.0": vault
+          #show: body => vault(body, "JetBrainsMono NF", "catppuccin-latte")
+
+          = University Notes
+
+          - #link("./comms/vault.typ")[Communication Systems]
+          - #link("./esd/vault.typ")[ESD]
+          - #link("./rtcs/vault.typ")[Real-Time Computer Systems]
+          - #link("./sims/vault.typ")[Simulation of Engineering Systems]
+        '';
+        launch = pkgs.writeShellScript "slate-notes-launch" ''
+          exec ${lib.getExe pkgs.bubblewrap} \
+            --unshare-user --unshare-pid --die-with-parent --new-session \
+            --ro-bind /nix/store /nix/store --dev /dev --proc /proc --tmpfs /tmp \
+            --ro-bind-try /etc/fonts /etc/fonts \
+            --ro-bind /etc/resolv.conf /etc/resolv.conf \
+            --setenv SSL_CERT_FILE ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt \
+            --dir /home/slate --setenv HOME /home/slate \
+            --setenv XDG_DATA_HOME /data --setenv XDG_CACHE_HOME /cache \
+            --ro-bind "${home}/.local/share/typst/packages/local/slate/0.1.0" /data/typst/packages/local/slate/0.1.0 \
+            --ro-bind-try "${home}/.cache/typst" /cache/typst \
+            --ro-bind "${runtime}" /app \
+            --ro-bind ${vault} /vault/vault.typ \
+            ${lib.concatMapStringsSep " " (subject: ''--ro-bind "${home}/university/${subject}/notes" "/vault/${subject}"'') subjects} \
+            /app/slate-cli preview /vault/vault.typ --port 18443 --no-open
+        '';
+      in {
+        Unit.Description = "Slate university notes";
+        Service = {
+          ExecStart = "${launch}";
+          Restart = "on-failure";
+          RestartSec = 5;
+        };
+        Install.WantedBy = ["default.target"];
+      };
     };
   };
 }

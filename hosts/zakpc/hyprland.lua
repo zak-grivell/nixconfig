@@ -24,8 +24,6 @@ hl.config({
 
 local next_window = hl.dsp.layout("cyclenext")
 local previous_window = hl.dsp.layout("cycleprev")
-hl.bind("ALT + Tab", next_window)
-hl.bind("ALT + SHIFT + Tab", previous_window)
 hl.bind("ALT + O", next_window)
 hl.bind("ALT + I", previous_window)
 hl.bind("ALT + X", hl.dsp.window.close())

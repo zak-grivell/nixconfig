@@ -22,7 +22,16 @@ The BOSGAME P3 Lite profile uses x86-64 Linux, AMD firmware and native 64-bit Me
 
 From Ghostty on the Mac or an SSH app on iPad, phone or another computer, run `ssh -t zakgrivell@zakpc tmux new-session -A -s dev`. Keep working copies on the PC, for example in `~/code`. Run `codex login --device-auth` on the PC to authenticate Codex, then launch `codex` from a project. Disconnect and run the same SSH command to reattach.
 
-Rex Preview runs as your personal systemd user service at boot. It stays up while you are logged out. From a Rex client, add `ssh://zakgrivell@zakpc` as a remote host. Verify it with `ssh zakgrivell@zakpc rex version` and `ssh zakgrivell@zakpc rex server status`. A reboot or Rex service restart ends live terminal processes. The PC disables system sleep so sessions and file services remain reachable while it is powered on.
+Rex Snapshot runs as your personal systemd user service at boot. It stays up while you are logged out. From a Rex client, add `ssh://zakgrivell@zakpc` as a remote host. Verify it with `ssh zakgrivell@zakpc rex version` and `ssh zakgrivell@zakpc rex server status`. A reboot or Rex service restart ends live terminal processes. The PC disables system sleep so sessions and file services remain reachable while it is powered on.
+
+The deploy command refreshes the Rex Snapshot feed when updating flake inputs. To update only Rex, run these commands from the config checkout on `zakpc` over SSH or from the local console.
+
+```sh
+nix flake update --refresh rex --flake 'path:.'
+sudo nixos-rebuild switch --flake 'path:.#zakpc'
+systemctl --user restart rex.service
+rex server status
+```
 
 ## Browse and sync files
 
@@ -97,8 +106,9 @@ Hyprland's monocle layout gives each normal window the full workspace. Floating 
 
 | Shortcut | Action |
 | --- | --- |
-| Alt+Tab or Alt+O | Next window on this workspace |
-| Alt+Shift+Tab or Alt+I | Previous window on this workspace |
+| Alt+Tab or Alt+Shift+Tab | Cycle through recently used windows across workspaces. Click an app icon or release Alt to switch. |
+| Alt+O | Next window on this workspace |
+| Alt+I | Previous window on this workspace |
 | Alt+X | Close the focused window |
 | Alt+T / B / D / E | Open Ghostty / Zen / Thunar / Zed |
 | Super+Space | Open the application launcher |
