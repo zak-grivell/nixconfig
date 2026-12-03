@@ -7,6 +7,7 @@
       godot-mono
       karere
       kicad
+      kitty
       orca-slicer
       prismlauncher
       proton-vpn

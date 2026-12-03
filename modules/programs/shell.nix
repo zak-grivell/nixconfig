@@ -76,6 +76,7 @@
           truncation_length = 4;
         };
         git_branch.style = "bold mauve";
+        git_metrics.disabled = false;
         git_status.style = "bold peach";
         character = {
           success_symbol = "[❯](bold green)";
@@ -83,11 +84,9 @@
           vimcmd_symbol = "[❮](bold mauve)";
         };
         cmd_duration.style = "bold yellow";
-        nix_shell.style = "bold sapphire";
-        direnv = {
-          disabled = false;
-          style = "bold peach";
-        };
+        package.disabled = true;
+        nix_shell.disabled = true;
+        direnv.disabled = true;
       };
     };
 
