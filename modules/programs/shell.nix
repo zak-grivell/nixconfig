@@ -14,6 +14,12 @@
   flake.homeModules.default = {lib, pkgs, ...}: {
     home.packages = [pkgs.pokeget-rs pkgs.fastfetch pkgs.xonsh];
 
+    programs.atuin = {
+      enable = true;
+      daemon.enable = true;
+      enableFishIntegration = true;
+    };
+
     home.sessionVariables = {
       EDITOR = "nvim";
       VISUAL = "nvim";
