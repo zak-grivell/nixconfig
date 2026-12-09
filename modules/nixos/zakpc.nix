@@ -83,6 +83,28 @@ in {
         inputs.self.homeModules.linux
       ];
       users.zakgrivell.services.rex.tailscale.enable = true;
+      users.zakgrivell.systemd.user.services.past-paper-practice = let
+        project = "${config.users.users.zakgrivell.home}/projects/past-papers";
+        launch = pkgs.writeShellScript "past-paper-practice-launch" ''
+          exec ${lib.getExe pkgs.bubblewrap} \
+            --unshare-user --unshare-pid --die-with-parent --new-session \
+            --ro-bind /nix/store /nix/store --dev /dev --proc /proc --tmpfs /tmp \
+            --ro-bind "${project}/app" /app/app \
+            --ro-bind "${project}/data" /app/data \
+            --ro-bind "${project}/scripts" /app/scripts \
+            --chdir /app \
+            ${lib.getExe pkgs.python3} -B scripts/serve.py --port 8765 \
+              --allow-host zakpc.tail5f6871.ts.net:8765
+        '';
+      in {
+        Unit.Description = "Past Paper Practice";
+        Service = {
+          ExecStart = "${launch}";
+          Restart = "on-failure";
+          RestartSec = 5;
+        };
+        Install.WantedBy = ["default.target"];
+      };
       users.zakgrivell.systemd.user.services.slate-notes = let
         home = config.users.users.zakgrivell.home;
         runtime = "${home}/.local/share/slate-notes";

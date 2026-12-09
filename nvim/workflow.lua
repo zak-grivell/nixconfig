@@ -30,9 +30,9 @@ function M.project_root()
   return vim.fs.root(directory, { '.git', 'flake.nix', 'package.json', 'Cargo.toml', 'pyproject.toml' }) or directory
 end
 
-local function pick(name, project)
+local function pick(name, directory)
   return function()
-    local cwd = project and M.project_root() or vim.fn.getcwd()
+    local cwd = directory and directory() or vim.fn.getcwd()
     require('telescope.builtin')[name]({ cwd = cwd, hidden = false })
   end
 end
@@ -64,6 +64,12 @@ end
 
 function M.setup(opts)
   opts = opts or {}
+  local startup_directory = vim.fn.getcwd()
+  -- Oil can rewrite directory arguments before this setup runs.
+  local first_argument = vim.fn.argv(0):gsub('^oil://', '')
+  if vim.fn.isdirectory(first_argument) == 1 then
+    startup_directory = vim.fn.fnamemodify(first_argument, ':p:h')
+  end
   vim.g.autosave_enabled = false
   local group = vim.api.nvim_create_augroup('editor-workflow', { clear = true })
   local function scroll_margin()
@@ -170,11 +176,11 @@ function M.setup(opts)
     pcall(vim.keymap.del, 'n', key)
   end
   pcall(vim.keymap.del, 'x', 'gra')
-  map('n', '<leader>f', pick('find_files', true), 'Find files (project)')
-  map('n', '<leader>F', pick('find_files', false), 'Find files (cwd)')
-  map('n', '<leader>/', pick('live_grep', true), 'Grep project')
-  map('n', '<leader>G', pick('live_grep', false), 'Grep cwd')
-  map('n', '<leader>b', pick('buffers', true), 'Buffers')
+  map('n', '<leader>f', pick('find_files', function() return startup_directory end), 'Find files (startup directory)')
+  map('n', '<leader>F', pick('find_files'), 'Find files (cwd)')
+  map('n', '<leader>/', pick('live_grep', M.project_root), 'Grep project')
+  map('n', '<leader>G', pick('live_grep'), 'Grep cwd')
+  map('n', '<leader>b', pick('buffers', M.project_root), 'Buffers')
   map('n', 'gt', '<cmd>BufferLineCycleNext<CR>', 'Next buffer')
   map('n', 'gT', '<cmd>BufferLineCyclePrev<CR>', 'Previous buffer')
   map('n', '<leader>ey', '<cmd>Yazi<CR>', 'Yazi (current file)')

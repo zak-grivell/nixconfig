@@ -82,7 +82,8 @@ comment plugins have been removed.
 | `ua` / `uw` / `uh` / `ud` | Toggle autosave / wrap / inlay hints / diagnostics |
 
 Files and grep respect ignore files and exclude `.direnv/`. Hidden files are
-hidden by default. `Space f` uses the detected language/project root.
+hidden by default. `Space f` searches the directory passed when starting Neovim
+(for example, `nvim src/`), or the directory Neovim was launched from.
 `Space F` uses Neovim's working directory (`:pwd`). LazyGit and Codex open in
 terminal tabs. Codex uses the `codex` executable on PATH.
 
