@@ -12,12 +12,23 @@
   };
 
   flake.homeModules.default = {lib, pkgs, ...}: {
-    home.packages = [pkgs.pokeget-rs pkgs.fastfetch pkgs.xonsh]
+    home.packages = [
+      pkgs.pokeget-rs
+      pkgs.fastfetch
+      pkgs.xonsh
+      pkgs.nodejs # Atuin Codex plugin MCP server
+    ]
       ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
         (pkgs.writeShellScriptBin "rex" ''
           exec "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" "$@"
         '')
       ];
+
+    programs.atuin = {
+      enable = true;
+      daemon.enable = true;
+      enableFishIntegration = true;
+    };
 
     home.sessionVariables = {
       EDITOR = "nvim";

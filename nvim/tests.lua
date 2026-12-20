@@ -123,10 +123,14 @@ local function run()
   vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'xt', false)
   vim.cmd.lcd(vim.fn.fnameescape(temp .. '/project/subdir'))
   eq(workflow.project_root(), temp .. '/project')
-  -- Exercise both picker entry points against the real Telescope plugin.
+  -- Exercise picker entry points against the real Telescope plugin.
   vim.o.columns, vim.o.lines = 120, 40
   mapping(' f').callback()
   local prompt = vim.api.nvim_get_current_buf()
+  eq(require('telescope.actions.state').get_current_picker(prompt).cwd, startup_directory)
+  require('telescope.actions').close(prompt)
+  mapping('<D-/>').callback()
+  prompt = vim.api.nvim_get_current_buf()
   eq(require('telescope.actions.state').get_current_picker(prompt).cwd, startup_directory)
   require('telescope.actions').close(prompt)
   mapping(' F').callback()

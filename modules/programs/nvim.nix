@@ -319,7 +319,17 @@
 
         which-key = {
           enable = true;
-          settings.delay = 300;
+          settings = {
+            preset = "helix";
+            show_help = false;
+            delay = 0;
+            win = {
+              no_overlap = false;
+              width.max = 70;
+              height.max = -3;
+            };
+            layout.spacing = 1;
+          };
         };
 
         # Minimal statusline
