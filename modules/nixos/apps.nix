@@ -19,7 +19,7 @@
 
     xdg.desktopEntries.icloud-reminders = {
       name = "iCloud Reminders";
-      exec = "zen-beta https://www.icloud.com/reminders/";
+      exec = "ardia https://www.icloud.com/reminders/";
       categories = ["Office"];
     };
   };

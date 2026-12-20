@@ -26,6 +26,6 @@
     };
     services.rex.enable = true;
     programs.tmux.enable = true;
-    home.packages = [pkgs.codex];
+    home.packages = [pkgs.codex (pkgs.callPackage ../../packages/rex-rune {})];
   };
 }

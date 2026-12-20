@@ -81,6 +81,7 @@ in {
       users.zakgrivell.imports = [
         inputs.self.homeModules.default
         inputs.self.homeModules.linux
+        ../../hosts/zakpc/sunshine.nix
       ];
       users.zakgrivell.services.rex.tailscale.enable = true;
       users.zakgrivell.systemd.user.services.past-paper-practice = let

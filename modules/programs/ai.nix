@@ -4,6 +4,7 @@
 
   flake.homeModules.default = { lib, pkgs, ... }: {
     home.packages = with pkgs; [
+      antigravity-cli
       opencode
       copilot-language-server
     ] ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [

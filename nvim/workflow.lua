@@ -170,14 +170,15 @@ function M.setup(opts)
     return 'v"' .. vim.v.register .. 'P'
   end, { expr = true, silent = true, desc = 'Replace character with register' })
   map('x', '<leader>R', '"+P', 'Replace selection with clipboard')
-  map('n', '<leader>R', 'v"+P', 'Replace character with clipboard')
+  map('n', '<leader>R', 'v"+P', 'Replace char from clipboard')
   -- Keep the native LSP jump maps under g and move actions to Space.
   for _, key in ipairs({ 'grn', 'grx', 'gO', 'gra' }) do
     pcall(vim.keymap.del, 'n', key)
   end
   pcall(vim.keymap.del, 'x', 'gra')
-  map('n', '<leader>f', pick('find_files', function() return startup_directory end), 'Find files (startup directory)')
+  map('n', '<leader>f', pick('find_files', function() return startup_directory end), 'Find files (startup dir)')
   map('n', '<leader>F', pick('find_files'), 'Find files (cwd)')
+  map('n', '<D-/>', pick('live_grep', function() return startup_directory end), 'Grep startup dir')
   map('n', '<leader>/', pick('live_grep', M.project_root), 'Grep project')
   map('n', '<leader>G', pick('live_grep'), 'Grep cwd')
   map('n', '<leader>b', pick('buffers', M.project_root), 'Buffers')

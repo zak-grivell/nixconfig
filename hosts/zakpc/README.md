@@ -1,6 +1,6 @@
 # zakpc
 
-The BOSGAME P3 Lite profile uses x86-64 Linux, AMD firmware and native 64-bit Mesa graphics. It also installs 32-bit Mesa libraries for Steam and Proton games that need them. It shares the Mac's Home Manager settings for Fish, Git, Neovim, Zed, Yazi, and the Catppuccin Frappé theme. Hyprland, Zen and Ghostty provide the Linux desktop. The `zakbook` target still uses nix-darwin.
+The BOSGAME P3 Lite profile uses x86-64 Linux, AMD firmware and native 64-bit Mesa graphics. It also installs 32-bit Mesa libraries for Steam and Proton games that need them. It shares the Mac's Home Manager settings for Fish, Git, Neovim, Zed, Yazi, and the Catppuccin Frappé theme. Hyprland, Ardia and Ghostty provide the Linux desktop. The `zakbook` target still uses nix-darwin.
 
 ## Set up the PC
 
@@ -102,7 +102,7 @@ bash -c 'restic-icloud-home restore latest --include /home/zakgrivell/config/fla
 
 ## Use the desktop
 
-Hyprland's monocle layout gives each normal window the full workspace. Floating dialogs stay usable. Zen is the default for web links and HTML files.
+Hyprland's monocle layout gives each normal window the full workspace. Floating dialogs stay usable. Ardia is the default for web links and HTML files.
 
 | Shortcut | Action |
 | --- | --- |
@@ -110,7 +110,7 @@ Hyprland's monocle layout gives each normal window the full workspace. Floating 
 | Alt+O | Next window on this workspace |
 | Alt+I | Previous window on this workspace |
 | Alt+X | Close the focused window |
-| Alt+T / B / D / E | Open Ghostty / Zen / Thunar / Zed |
+| Alt+T / B / D / E | Open Ghostty / Ardia / Thunar / Zed |
 | Super+Space | Open the application launcher |
 | Super+Tab | Open the window switcher across workspaces. Search or use Tab and the arrow keys, then press Enter to switch. |
 | Alt+1–9 | Switch workspace |

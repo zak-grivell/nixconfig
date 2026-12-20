@@ -29,7 +29,7 @@ hl.bind("ALT + I", previous_window)
 hl.bind("ALT + X", hl.dsp.window.close())
 
 hl.bind("ALT + T", hl.dsp.exec_cmd("ghostty"))
-hl.bind("ALT + B", hl.dsp.exec_cmd("zen-beta"))
+hl.bind("ALT + B", hl.dsp.exec_cmd("ardia"))
 hl.bind("ALT + D", hl.dsp.exec_cmd("thunar"))
 hl.bind("ALT + E", hl.dsp.exec_cmd("zeditor"))
 hl.bind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"))

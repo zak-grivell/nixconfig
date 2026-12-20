@@ -12,7 +12,12 @@
   };
 
   flake.homeModules.default = {lib, pkgs, ...}: {
-    home.packages = [pkgs.pokeget-rs pkgs.fastfetch pkgs.xonsh];
+    home.packages = [
+      pkgs.pokeget-rs
+      pkgs.fastfetch
+      pkgs.xonsh
+      pkgs.nodejs # Atuin Codex plugin MCP server
+    ];
 
     programs.atuin = {
       enable = true;
