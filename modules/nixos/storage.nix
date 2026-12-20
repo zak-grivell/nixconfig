@@ -48,6 +48,26 @@
     ];
 
     services.samba = {
+      # Ardia closes its writer and reopens staging files read-only for
+      # F_FULLFSYNC. Allow only the flush, never a write, on those handles.
+      package = pkgs.samba.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace source3/smbd/smb2_flush.c \
+            --replace-fail 'status = check_any_access_fsp(fsp, FILE_WRITE_DATA|FILE_APPEND_DATA);' '
+            status = check_any_access_fsp(fsp, FILE_WRITE_DATA|FILE_APPEND_DATA);
+            if (!NT_STATUS_IS_OK(status) &&
+                strequal(lp_const_servicename(SNUM(smbreq->conn)), "Files") &&
+                fsp->fsp_name != NULL &&
+                fsp->fsp_name->base_name != NULL &&
+                strncmp(fsp->fsp_name->base_name, "browser/.ardia-sync-staging-",
+                        sizeof("browser/.ardia-sync-staging-") - 1) == 0 &&
+                S_ISREG(fsp->fsp_name->st.st_ex_mode) &&
+                fsp->fsp_name->st.st_ex_uid == geteuid() &&
+                (fsp->fsp_name->st.st_ex_mode & S_IWUSR) != 0) {
+                    status = check_any_access_fsp(fsp, FILE_READ_DATA);
+            }'
+        '';
+      });
       enable = true;
       openFirewall = false;
       nmbd.enable = false;
@@ -67,6 +87,8 @@
           "directory mask" = "0700";
           "vfs objects" = "fruit streams_xattr";
           "fruit:metadata" = "stream";
+          # Advertise AAPL FULL_SYNC for Ardia on Apple SMB clients.
+          "fruit:time machine" = "yes";
         };
       };
     };

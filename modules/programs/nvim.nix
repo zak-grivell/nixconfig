@@ -94,7 +94,7 @@
           };
         })
       ];
-      extraPackages = [pkgs.ripgrep pkgs.fd pkgs.lazygit];
+      extraPackages = [pkgs.ripgrep pkgs.fd pkgs.lazygit pkgs.typst];
       extraConfigLua = ''
         -- Rex forwards terminal clipboard requests to the connected client.
         if vim.env.REX_BLOCK and vim.env.REX_BLOCK ~= "" then
@@ -139,6 +139,7 @@
       opts = {
         number = true;
         relativenumber = true;
+        scrolloff = 4;
         mouse = "a";
         ignorecase = true;
         smartcase = true;
@@ -175,6 +176,8 @@
           settings.options = {
             diagnostics = "nvim_lsp";
             always_show_bufferline = true;
+            tab_size = 10;
+            max_name_length = 14;
             show_buffer_icons = false;
             show_buffer_close_icons = false;
             show_close_icon = false;
@@ -194,10 +197,21 @@
         # path-lsp starts servers from Helix defaults when found on PATH.
         cmp-nvim-lsp.enable = true;
         cmp-spell.enable = true;
+        cmp-cmdline.enable = true;
 
         cmp = {
           enable = true;
           autoEnableSources = true;
+          cmdline.":" = {
+            mapping.__raw = "cmp.mapping.preset.cmdline()";
+            sources = [
+              {name = "path";}
+              {
+                name = "cmdline";
+                group_index = 2;
+              }
+            ];
+          };
           filetype.typst.sources = [
             {name = "nvim_lsp";}
             {name = "path";}

@@ -12,7 +12,12 @@
   };
 
   flake.homeModules.default = {lib, pkgs, ...}: {
-    home.packages = [pkgs.pokeget-rs pkgs.fastfetch pkgs.xonsh];
+    home.packages = [pkgs.pokeget-rs pkgs.fastfetch pkgs.xonsh]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+        (pkgs.writeShellScriptBin "rex" ''
+          exec "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" "$@"
+        '')
+      ];
 
     home.sessionVariables = {
       EDITOR = "nvim";
@@ -108,6 +113,8 @@
         ga = "git add .";
         gs = "git status";
         gp = "git push";
+      } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        open = "rex open";
       };
     };
   };

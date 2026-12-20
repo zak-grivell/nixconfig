@@ -1,5 +1,33 @@
 local M = {}
 local timers = {}
+local typst_watchers = {}
+
+local function stop_typst_watch(buf)
+  local job = typst_watchers[buf]
+  typst_watchers[buf] = nil
+  if job then vim.fn.jobstop(job) end
+end
+
+local function start_typst_watch(event)
+  local buf = event.buf
+  if typst_watchers[buf] or vim.bo[buf].buftype ~= '' then return end
+  local path = vim.api.nvim_buf_get_name(buf)
+  local job = vim.fn.jobstart({ 'typst', 'watch', path }, {
+    cwd = vim.fs.dirname(path),
+    on_exit = function(id, code)
+      if typst_watchers[buf] ~= id then return end
+      typst_watchers[buf] = nil
+      if code ~= 0 then
+        vim.notify('Typst watcher exited with code ' .. code .. ' for ' .. path, vim.log.levels.WARN)
+      end
+    end,
+  })
+  if job > 0 then
+    typst_watchers[buf] = job
+  else
+    vim.notify('Could not start the Typst watcher for ' .. path, vim.log.levels.WARN)
+  end
+end
 
 local function cancel(buf)
   local timer = timers[buf]
@@ -126,7 +154,14 @@ function M.setup(opts)
   })
   vim.api.nvim_create_autocmd('VimLeavePre', { group = group, callback = function()
     for buf in pairs(timers) do cancel(buf) end
+    for buf in pairs(typst_watchers) do stop_typst_watch(buf) end
   end })
+  vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
+    group = group, pattern = '*.typ', callback = start_typst_watch,
+  })
+  vim.api.nvim_create_autocmd({ 'BufUnload', 'BufFilePre' }, {
+    group = group, callback = function(event) stop_typst_watch(event.buf) end,
+  })
 
   vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWinEnter' }, {
     group = group, callback = function(event) require('editor-spelling').attach(event.buf) end,
