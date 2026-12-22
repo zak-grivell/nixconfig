@@ -1,6 +1,58 @@
 local M = {}
 local timers = {}
 
+local function wrap_message(message, width)
+  local rows = {}
+  for line in message:gmatch('[^\n]+') do
+    local row = ''
+    for spaces, word in line:gmatch('(%s*)(%S+)') do
+      if vim.fn.strdisplaywidth(row .. spaces .. word) <= width then
+        row = row .. spaces .. word
+      else
+        if row ~= '' then rows[#rows + 1] = row end
+        row = word
+        -- Split long identifiers at character boundaries.
+        if vim.fn.strdisplaywidth(word) > width then
+          row = ''
+          for _, char in ipairs(vim.fn.split(word, '\\zs')) do
+            if row ~= '' and vim.fn.strdisplaywidth(row .. char) > width then
+              rows[#rows + 1], row = row, ''
+            end
+            row = row .. char
+          end
+        end
+      end
+    end
+    rows[#rows + 1] = row
+  end
+  return table.concat(rows, '\n')
+end
+
+-- Native virtual lines draw a six-cell connector but clip text at the window edge.
+local show_lines = vim.diagnostic.handlers.virtual_lines.show
+local function show_wrapped_lines(ns, buf, diagnostics, opts)
+  local win = buf == vim.api.nvim_get_current_buf() and vim.api.nvim_get_current_win() or vim.fn.bufwinid(buf)
+  if win == -1 or not opts.virtual_lines.current_line or opts.virtual_lines.format then
+    return show_lines(ns, buf, diagnostics, opts)
+  end
+  local info = vim.fn.getwininfo(win)[1]
+  local width = info.width - info.textoff - 6
+  local wrapped = {}
+  for i, d in ipairs(diagnostics) do
+    local copy = vim.tbl_extend('force', {}, d)
+    local line = vim.api.nvim_buf_get_lines(buf, d.lnum, d.lnum + 1, false)[1] or ''
+    local indent = vim.fn.strdisplaywidth(line:sub(1, d.col))
+    -- Move the connector left when the source column leaves too little space.
+    if width - indent < 20 then copy.col, indent = 0, 0 end
+    local message = d.code and (d.code .. ': ' .. d.message) or d.message
+    copy.code = nil
+    copy.message = wrap_message(message, math.max(1, width - indent))
+    wrapped[i] = copy
+  end
+  show_lines(ns, buf, wrapped, opts)
+end
+
+
 local function cancel(buf)
   local timer = timers[buf]
   timers[buf] = nil
@@ -133,6 +185,10 @@ function M.setup(opts)
   })
   require('editor-spelling').attach(vim.api.nvim_get_current_buf())
 
+  vim.diagnostic.handlers.virtual_lines.show = show_wrapped_lines
+  vim.api.nvim_create_autocmd({ 'WinResized', 'BufWinEnter', 'WinEnter' }, {
+    group = group, callback = function() vim.diagnostic.show(nil, 0) end,
+  })
   vim.diagnostic.config({
     severity_sort = true, underline = true, signs = true, update_in_insert = false,
     virtual_text = { spacing = 2, severity = { min = vim.diagnostic.severity.WARN } },

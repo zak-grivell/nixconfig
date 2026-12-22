@@ -116,7 +116,7 @@ cursors). Its ordinary behaviour is unchanged when no extra cursors exist.
 - `:let b:autosave = v:false` disables saving for one buffer; `Space ua` toggles
   autosave globally. Saves never force an overwrite of externally changed files.
 - Errors and warnings appear at the end of lines; the cursor line also shows
-  full diagnostics below it. Native diagnostic navigation remains available.
+  full diagnostics wrapped to the window width below it. Native diagnostic navigation remains available.
 - Signature help appears while typing function calls; supported symbols highlight
   on cursor idle. Inlay hints are opt-in through `Space uh`.
 - Soft wrapping, a visible buffer bar, and relative line numbers are enabled.

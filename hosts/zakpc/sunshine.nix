@@ -3,12 +3,15 @@
     name = "sunshine-sway-pointer";
     dontUnpack = true;
     nativeBuildInputs = [pkgs.wayland-scanner];
-    buildInputs = with pkgs; [wayland libxtst libx11 libxi xorgproto];
+    buildInputs = with pkgs; [wayland libxtst libx11 libxi libxcb libxkbcommon xorgproto];
     buildPhase = ''
       xml=${pkgs.wlr-protocols}/share/wlr-protocols/unstable/wlr-virtual-pointer-unstable-v1.xml
       wayland-scanner client-header "$xml" pointer.h
       wayland-scanner private-code "$xml" pointer.c
-      $CC -shared -fPIC -Wall -I. ${./sunshine-pointer.c} pointer.c -o pointer.so -lwayland-client -lX11 -ldl
+      xml=${pkgs.wvkbd.src}/proto/virtual-keyboard-unstable-v1.xml
+      wayland-scanner client-header "$xml" keyboard.h
+      wayland-scanner private-code "$xml" keyboard.c
+      $CC -shared -fPIC -Wall -I. ${./sunshine-pointer.c} pointer.c keyboard.c -o pointer.so -lwayland-client -lX11 -lX11-xcb -lxkbcommon -lxkbcommon-x11 -ldl
     '';
     installPhase = "install -Dm755 pointer.so $out/lib/pointer.so";
   };

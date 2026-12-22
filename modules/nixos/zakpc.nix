@@ -57,10 +57,10 @@ in {
 
     services.sunshine.enable = true;
     systemd.user.services.sunshine.unitConfig.ConditionUser = "zakgrivell";
-    networking.firewall.interfaces.${config.services.tailscale.interfaceName} = {
+    networking.firewall.interfaces = lib.genAttrs [config.services.tailscale.interfaceName "enp1s0" "wlp3s0"] (_: {
       allowedTCPPorts = [47984 47989 48010];
       allowedUDPPorts = [47998 47999 48000 48002 48010];
-    };
+    });
 
     programs.fish.enable = true;
     users.users.zakgrivell = {
@@ -81,7 +81,6 @@ in {
       users.zakgrivell.imports = [
         inputs.self.homeModules.default
         inputs.self.homeModules.linux
-        ../../hosts/zakpc/sunshine.nix
       ];
       users.zakgrivell.services.rex.tailscale.enable = true;
       users.zakgrivell.systemd.user.services.past-paper-practice = let

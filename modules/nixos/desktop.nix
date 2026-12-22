@@ -9,6 +9,13 @@
     services.gvfs.enable = true;
     console.keyMap = "uk";
     hardware.bluetooth.enable = true;
+    services.udev.packages = [(pkgs.writeTextFile {
+      name = "magic-mouse-access";
+      destination = "/etc/udev/rules.d/70-magic-mouse.rules";
+      text = ''
+        SUBSYSTEM=="input", KERNEL=="event*", ATTRS{uniq}=="b8:f1:2a:10:34:fc", TAG+="uaccess"
+      '';
+    })];
     services.pipewire = {
       enable = true;
       alsa.enable = true;
@@ -56,12 +63,25 @@
         version: 4,
         windows: (
           switch: (
-            modifier: "alt",
+            modifier: "super",
             filter_by: [],
           ),
         ),
       )
     '';
+
+    systemd.user.services.magic-scroll = {
+      Unit = {
+        Description = "Magic Mouse momentum scrolling";
+        PartOf = ["graphical-session.target"];
+      };
+      Service = {
+        ExecStart = "${pkgs.python3.withPackages (p: [p.evdev])}/bin/python3 ${../../hosts/zakpc/magic-scroll.py}";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install.WantedBy = ["graphical-session.target"];
+    };
 
     systemd.user.services.hyprshell = {
       Unit = {

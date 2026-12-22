@@ -22,6 +22,9 @@ hl.config({
     },
 })
 
+hl.device({name = "zak's-mouse", natural_scroll = true})
+hl.device({name = "magic-mouse-momentum", natural_scroll = true})
+
 local next_window = hl.dsp.layout("cyclenext")
 local previous_window = hl.dsp.layout("cycleprev")
 hl.bind("ALT + O", next_window)
@@ -33,7 +36,6 @@ hl.bind("ALT + B", hl.dsp.exec_cmd("ardia"))
 hl.bind("ALT + D", hl.dsp.exec_cmd("thunar"))
 hl.bind("ALT + E", hl.dsp.exec_cmd("zeditor"))
 hl.bind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"))
-hl.bind("SUPER + Tab", hl.dsp.exec_cmd("rofi -show window -show-icons -display-window 'Switch to'"))
 hl.bind("SUPER + SHIFT + Q", hl.dsp.exit())
 
 for workspace = 1, 9 do

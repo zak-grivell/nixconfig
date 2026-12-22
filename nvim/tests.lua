@@ -51,6 +51,23 @@ local function run()
   eq(status.options.icons_enabled, false)
   assert(require('bufferline'))
   eq(vim.diagnostic.config().virtual_lines.current_line, true)
+  local ns = vim.api.nvim_create_namespace('workflow-wrap-test')
+  local message = ('long diagnostic '):rep(12) .. '\n' .. ('界'):rep(90)
+  vim.diagnostic.set(ns, 0, { { lnum = 0, col = 0, code = 'E1', message = message } })
+  vim.api.nvim_exec_autocmds('CursorMoved', { buffer = 0 })
+  local lines_ns = vim.diagnostic.get_namespace(ns).user_data.virt_lines_ns
+  local marks = vim.api.nvim_buf_get_extmarks(0, lines_ns, 0, -1, { details = true })
+  local width = vim.api.nvim_win_get_width(0) - vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff
+  local parts = {}
+  for _, row in ipairs(marks[1][4].virt_lines) do
+    local text = ''
+    for _, chunk in ipairs(row) do text = text .. chunk[1] end
+    assert(vim.fn.strdisplaywidth(text) <= width)
+    parts[#parts + 1] = row[#row][1]
+  end
+  eq((table.concat(parts):gsub('%s', '')), (('E1: ' .. message):gsub('%s', '')))
+  eq(vim.diagnostic.get(0, { namespace = ns })[1].message, message)
+  vim.diagnostic.reset(ns)
   eq(require('mini.surround').config.mappings.add, 'ys')
   eq(require('mini.surround').config.mappings.delete, 'ds')
   assert(not package.loaded['nvim-autopairs'])
