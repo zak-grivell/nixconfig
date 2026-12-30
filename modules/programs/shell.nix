@@ -17,7 +17,12 @@
       pkgs.fastfetch
       pkgs.xonsh
       pkgs.nodejs # Atuin Codex plugin MCP server
-    ];
+    ]
+      ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+        (pkgs.writeShellScriptBin "rex" ''
+          exec "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" "$@"
+        '')
+      ];
 
     programs.atuin = {
       enable = true;
@@ -119,6 +124,8 @@
         ga = "git add .";
         gs = "git status";
         gp = "git push";
+      } // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+        open = "rex open";
       };
     };
   };

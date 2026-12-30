@@ -108,6 +108,11 @@ cursors). Its ordinary behaviour is unchanged when no extra cursors exist.
 
 ## Automatic behaviour
 
+- Opening an existing `.typ` file or saving a new one starts `typst watch`.
+  It builds a PDF beside the source and rebuilds it when the source or its
+  dependencies change on disk. Save with `:w` or enable autosave with
+  `Space ua`, and open the PDF in a viewer that reloads changed files.
+  The watcher stops when the buffer is unloaded or Neovim exits.
 - Autosave is disabled by default; use `:w` to save. If enabled with `Space ua`,
   save named, writable modified files after 1.5 seconds without edits, and on
   application focus loss. Normal write hooks still run, including formatting.

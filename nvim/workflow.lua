@@ -1,5 +1,33 @@
 local M = {}
 local timers = {}
+local typst_watchers = {}
+
+local function stop_typst_watch(buf)
+  local job = typst_watchers[buf]
+  typst_watchers[buf] = nil
+  if job then vim.fn.jobstop(job) end
+end
+
+local function start_typst_watch(event)
+  local buf = event.buf
+  if typst_watchers[buf] or vim.bo[buf].buftype ~= '' then return end
+  local path = vim.api.nvim_buf_get_name(buf)
+  local job = vim.fn.jobstart({ 'typst', 'watch', path }, {
+    cwd = vim.fs.dirname(path),
+    on_exit = function(id, code)
+      if typst_watchers[buf] ~= id then return end
+      typst_watchers[buf] = nil
+      if code ~= 0 then
+        vim.notify('Typst watcher exited with code ' .. code .. ' for ' .. path, vim.log.levels.WARN)
+      end
+    end,
+  })
+  if job > 0 then
+    typst_watchers[buf] = job
+  else
+    vim.notify('Could not start the Typst watcher for ' .. path, vim.log.levels.WARN)
+  end
+end
 
 local function wrap_message(message, width)
   local rows = {}
@@ -114,7 +142,38 @@ local function terminal(command, cwd)
   end
 end
 
+-- Either popup can arrive first, and cmp can flip sides as results change.
+function M.place_signature()
+  local api = vim.api
+  local sig = _G._LSP_SIG_CFG and _G._LSP_SIG_CFG.winnr
+  if not sig or not api.nvim_win_is_valid(sig) then return end
+  for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    if vim.bo[api.nvim_win_get_buf(win)].filetype == 'cmp_menu' then
+      local menu = api.nvim_win_get_config(win)
+      if menu.relative ~= 'editor' then return end
+      local cursor = vim.fn.screenrow() - 1
+      local height = api.nvim_win_get_height(sig) + 2 -- rounded border
+      local bottom = vim.o.lines - vim.o.cmdheight
+      local row
+      if menu.row > cursor then
+        row = cursor - height
+        if row < 0 then row = menu.row + menu.height end
+      else
+        row = cursor + 1
+        if row + height > bottom then row = menu.row - height end
+      end
+      if row >= 0 and row + height <= bottom then
+        api.nvim_win_set_config(sig, {
+          relative = 'editor', anchor = 'NW', row = row, col = menu.col,
+        })
+      end
+      return
+    end
+  end
+end
+
 function M.setup(opts)
+  require('cmp').event:on('menu_opened', M.place_signature)
   opts = opts or {}
   local startup_directory = vim.fn.getcwd()
   -- Oil can rewrite directory arguments before this setup runs.
@@ -178,7 +237,14 @@ function M.setup(opts)
   })
   vim.api.nvim_create_autocmd('VimLeavePre', { group = group, callback = function()
     for buf in pairs(timers) do cancel(buf) end
+    for buf in pairs(typst_watchers) do stop_typst_watch(buf) end
   end })
+  vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
+    group = group, pattern = '*.typ', callback = start_typst_watch,
+  })
+  vim.api.nvim_create_autocmd({ 'BufUnload', 'BufFilePre' }, {
+    group = group, callback = function(event) stop_typst_watch(event.buf) end,
+  })
 
   vim.api.nvim_create_autocmd({ 'BufEnter', 'BufWinEnter' }, {
     group = group, callback = function(event) require('editor-spelling').attach(event.buf) end,

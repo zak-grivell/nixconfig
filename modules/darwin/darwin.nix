@@ -37,7 +37,7 @@
       "tailscale"
       { name = "heroku/brew/heroku"; trusted = true; }
     ];
-    homebrew.casks = ["prismlauncher" "dotnet-sdk"];
+    homebrew.casks = ["prismlauncher" "dotnet-sdk" "moonlight" "todoist-app"];
     homebrew.enable = true;
   };
 }
