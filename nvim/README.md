@@ -30,6 +30,7 @@ environment. `Space ch` shows the tools detected for the current buffer.
 | `K` | LSP hover when an attached server supports it |
 | `Ctrl-s` in Insert mode | Signature help |
 | `[d` / `]d` | Previous / next diagnostic |
+| `:YankDiagnostic` | Copy all diagnostic codes and messages on the current line to the unnamed register and system clipboard when available |
 | `Ctrl-w d` | Diagnostic float |
 | `[b` / `]b`, `:b`, `Ctrl-^` | Buffer navigation |
 | `an` / `in` in Visual or Operator-pending mode | Grow / shrink syntax selection |

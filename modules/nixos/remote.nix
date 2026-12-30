@@ -25,6 +25,8 @@
       enableDefaultConfig = false;
     };
     services.rex.enable = true;
+    # Keep Codex hooks in the Rex pane that launched the TUI.
+    xdg.configFile."fish/functions/codex.fish".source = ./codex.fish;
     programs.tmux.enable = true;
     home.packages = [pkgs.codex (pkgs.callPackage ../../packages/rex-rune {})];
   };

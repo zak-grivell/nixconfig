@@ -18,6 +18,7 @@ in {
     nixpkgs.config.allowUnfree = true;
     networking.hostName = "zakpc";
     networking.networkmanager.enable = true;
+    services.tailscale.useRoutingFeatures = "server";
     time.timeZone = "Europe/London";
     i18n.defaultLocale = "en_GB.UTF-8";
 

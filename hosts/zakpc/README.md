@@ -112,6 +112,11 @@ Hyprland's monocle layout gives each normal window the full workspace. Floating 
 | Alt+X | Close the focused window |
 | Alt+T / B / D / E | Open Ghostty / Ardia / Thunar / Zed |
 | Super+Space | Open the application launcher |
+| Super+comma (Command+comma on the Magic Keyboard) | Toggle Control Centre. Escape or a click outside closes it. |
+| Brightness keys | Dim or brighten the display in 5% steps |
+| Mission Control / Spotlight | Show open windows / search applications |
+| Previous / Play / Next | Control media playback |
+| Mute / Volume down / Volume up | Toggle mute or adjust volume in 5% steps |
 | Super+Tab | Open the window switcher across workspaces. Search or use Tab and the arrow keys, then press Enter to switch. |
 | Alt+1–9 | Switch workspace |
 | Alt+Shift+1–9 | Move the focused window to a workspace |

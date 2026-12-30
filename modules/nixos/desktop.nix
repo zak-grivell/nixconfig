@@ -55,7 +55,15 @@
     };
 
     services.hyprpolkitagent.enable = true;
-    services.mako.enable = true;
+    home.packages = [pkgs.playerctl (import ../../hosts/zakpc/control-centre.nix {inherit pkgs;})];
+    services.mako = {
+      enable = true;
+      settings = {
+        default-timeout = 120000;
+        ignore-timeout = true;
+        "mode=do-not-disturb".invisible = true;
+      };
+    };
     programs.rofi.enable = true;
 
     xdg.configFile."hyprshell/config.ron".text = ''
@@ -69,6 +77,15 @@
         ),
       )
     '';
+
+    systemd.user.services.control-centre-display = {
+      Unit = {
+        Description = "Display dimming and night light";
+        PartOf = ["graphical-session.target"];
+      };
+      Service.ExecStart = "${pkgs.hyprsunset}/bin/hyprsunset -i";
+      Install.WantedBy = ["graphical-session.target"];
+    };
 
     systemd.user.services.magic-scroll = {
       Unit = {

@@ -67,7 +67,17 @@ local function run()
   end
   eq((table.concat(parts):gsub('%s', '')), (('E1: ' .. message):gsub('%s', '')))
   eq(vim.diagnostic.get(0, { namespace = ns })[1].message, message)
+  vim.diagnostic.set(ns, 0, {
+    { lnum = 0, col = 0, message = 'warning', severity = vim.diagnostic.severity.WARN },
+    { lnum = 0, col = 0, code = 'E1', message = message },
+    { lnum = 1, col = 0, message = 'other line' },
+  })
+  vim.cmd.YankDiagnostic()
+  local expected = 'E1: ' .. message .. '\nwarning'
+  eq(vim.fn.getreg('"'), expected)
   vim.diagnostic.reset(ns)
+  vim.cmd.YankDiagnostic()
+  eq(vim.fn.getreg('"'), expected)
   eq(require('mini.surround').config.mappings.add, 'ys')
   eq(require('mini.surround').config.mappings.delete, 'ds')
   assert(not package.loaded['nvim-autopairs'])

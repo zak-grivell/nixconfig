@@ -29,6 +29,25 @@ local function start_typst_watch(event)
   end
 end
 
+local function diagnostic_text(d)
+  return d.code and (d.code .. ': ' .. d.message) or d.message
+end
+
+local function yank_diagnostic()
+  local diagnostics = vim.diagnostic.get(0, { lnum = vim.fn.line('.') - 1 })
+  if #diagnostics == 0 then
+    vim.notify('No diagnostics on this line')
+    return
+  end
+  table.sort(diagnostics, function(a, b)
+    if a.severity == b.severity then return a.col < b.col end
+    return a.severity < b.severity
+  end)
+  local text = table.concat(vim.tbl_map(diagnostic_text, diagnostics), '\n')
+  vim.fn.setreg('"', text, 'v')
+  if vim.fn.has('clipboard') == 1 then vim.fn.setreg('+', text, 'v') end
+end
+
 local function wrap_message(message, width)
   local rows = {}
   for line in message:gmatch('[^\n]+') do
@@ -72,7 +91,7 @@ local function show_wrapped_lines(ns, buf, diagnostics, opts)
     local indent = vim.fn.strdisplaywidth(line:sub(1, d.col))
     -- Move the connector left when the source column leaves too little space.
     if width - indent < 20 then copy.col, indent = 0, 0 end
-    local message = d.code and (d.code .. ': ' .. d.message) or d.message
+    local message = diagnostic_text(d)
     copy.code = nil
     copy.message = wrap_message(message, math.max(1, width - indent))
     wrapped[i] = copy
@@ -260,6 +279,9 @@ function M.setup(opts)
     virtual_text = { spacing = 2, severity = { min = vim.diagnostic.severity.WARN } },
     virtual_lines = { current_line = true },
     float = { border = 'rounded', source = 'if_many' },
+  })
+  vim.api.nvim_create_user_command('YankDiagnostic', yank_diagnostic, {
+    desc = 'Yank all diagnostics on the current line',
   })
   -- Native [d, ]d and CTRL-W d remain the diagnostic navigation/float keys.
   vim.api.nvim_create_autocmd('CursorHold', { group = group, callback = function(event)
