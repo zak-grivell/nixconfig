@@ -90,7 +90,38 @@ local function terminal(command, cwd)
   end
 end
 
+-- Either popup can arrive first, and cmp can flip sides as results change.
+function M.place_signature()
+  local api = vim.api
+  local sig = _G._LSP_SIG_CFG and _G._LSP_SIG_CFG.winnr
+  if not sig or not api.nvim_win_is_valid(sig) then return end
+  for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    if vim.bo[api.nvim_win_get_buf(win)].filetype == 'cmp_menu' then
+      local menu = api.nvim_win_get_config(win)
+      if menu.relative ~= 'editor' then return end
+      local cursor = vim.fn.screenrow() - 1
+      local height = api.nvim_win_get_height(sig) + 2 -- rounded border
+      local bottom = vim.o.lines - vim.o.cmdheight
+      local row
+      if menu.row > cursor then
+        row = cursor - height
+        if row < 0 then row = menu.row + menu.height end
+      else
+        row = cursor + 1
+        if row + height > bottom then row = menu.row - height end
+      end
+      if row >= 0 and row + height <= bottom then
+        api.nvim_win_set_config(sig, {
+          relative = 'editor', anchor = 'NW', row = row, col = menu.col,
+        })
+      end
+      return
+    end
+  end
+end
+
 function M.setup(opts)
+  require('cmp').event:on('menu_opened', M.place_signature)
   opts = opts or {}
   local startup_directory = vim.fn.getcwd()
   -- Oil can rewrite directory arguments before this setup runs.

@@ -191,6 +191,12 @@
             hint_enable = false;
             handler_opts.border = "rounded";
             doc_lines = 2;
+            floating_window_off_y.__raw = ''
+              function()
+                vim.schedule(require("editor-workflow").place_signature)
+                return 0
+              end
+            '';
           };
         };
 
@@ -223,6 +229,8 @@
             }
           ];
           settings = {
+            # Leave room to stack signature help near screen edges.
+            window.completion.max_height = 8;
             snippet.expand.__raw = "function(args) vim.snippet.expand(args.body) end";
             sources = [
               {name = "nvim_lsp";}
